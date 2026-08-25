@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>S-FORM Pro</title>
+    
+    <!-- Load thư viện -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-auth-compat.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,900;1,400;1,900&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        /* ===== CSS TỐI GIẢN ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        :root { --primary:#6366f1; --accent:#a855f7; --bg:#030712; }
+        body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg); color:#f8fafc; min-height:100vh; overflow-x:hidden; }
+        .mesh-bg { position:fixed; inset:0; z-index:-1; background:#030712; background-image:radial-gradient(at 0% 0%,rgba(99,102,241,.15),transparent 50%),radial-gradient(at 100% 0%,rgba(168,85,247,.15),transparent 50%),radial-gradient(at 100% 100%,rgba(16,185,129,.1),transparent 50%),radial-gradient(at 0% 100%,rgba(244,114,182,.1),transparent 50%); filter:blur(80px); }
+        .glass { background:rgba(15,23,42,.6); backdrop-filter:blur(25px); border:1px solid rgba(255,255,255,.08); box-shadow:0 25px 50px -12px rgba(0,0,0,.5); }
+        .btn-glow { background:linear-gradient(135deg,var(--primary),var(--accent)); box-shadow:0 0 20px rgba(99,102,241,.3); transition:all .3s; cursor:pointer; border:none; color:#fff; font-weight:900; padding:16px 32px; border-radius:16px; }
+        .btn-glow:hover { box-shadow:0 0 35px rgba(99,102,241,.5); transform:translateY(-2px); }
+        .btn-glow:active { transform:scale(.95); }
+        input, textarea, select { background:rgba(255,255,255,.03)!important; border:1px solid rgba(255,255,255,.1)!important; color:#fff!important; outline:0!important; transition:all .3s; border-radius:12px; padding:12px 16px; width:100%; font-size:14px; }
+        input:focus, textarea:focus, select:focus { border-color:var(--primary)!important; box-shadow:0 0 15px rgba(99,102,241,.2); }
+        #toast-container { position:fixed; top:20px; right:20px; z-index:999999; display:flex; flex-direction:column; gap:10px; pointer-events:none; max-width:90vw; }
+        .toast-item { pointer-events:auto; animation:toastIn .5s cubic-bezier(.18,.89,.32,1.28) forwards; min-width:280px; box-shadow:0 20px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1); padding:16px 20px; border-radius:16px; border-left:4px solid; backdrop-filter:blur(20px); cursor:pointer; }
+        @keyframes toastIn { 0%{transform:translateX(120%);opacity:0} 100%{transform:translateX(0);opacity:1} }
+        .toast-out { animation:toastOut .5s ease forwards; }
+        @keyframes toastOut { 100%{transform:translateX(100%);opacity:0} }
+        #view-auth { display:none; position:fixed; inset:0; z-index:50; flex-direction:column; align-items:center; justify-content:center; padding:20px; }
+        #view-auth.active-flex { display:flex!important; }
+        .dot-signal { width:6px; height:6px; background:rgba(255,255,255,.2); border-radius:50%; transition:all .4s; }
+        .field-container:focus-within .dot-signal { background:#22d3ee!important; box-shadow:0 0 12px #22d3ee; transform:scale(1.4); }
+        .form-builder-item { background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:16px; transition:all .3s; cursor:grab; }
+        .form-builder-item:hover { border-color:rgba(99,102,241,.3); background:rgba(255,255,255,.05); }
+        .table-container { width:100%; overflow-x:auto; border-radius:16px; background:rgba(0,0,0,.2); }
+        .table-container::-webkit-scrollbar { height:6px; }
+        .table-container::-webkit-scrollbar-thumb { background:rgba(99,102,241,.3); border-radius:10px; }
+        table { width:100%; border-collapse:separate; border-spacing:0 8px; min-width:600px; }
+        table th, table td { padding:12px 16px!important; text-align:left; font-size:13px; }
+        table th { background:rgba(15,23,42,.8); backdrop-filter:blur(10px); border-bottom:1px solid rgba(255,255,255,.05); color:#94a3b8; font-size:10px; text-transform:uppercase; font-weight:900; letter-spacing:1px; }
+        td.glass-left, td.glass-mid, td.glass-right { background:rgba(15,23,42,.6); backdrop-filter:blur(25px); border-top:1px solid rgba(255,255,255,.08); border-bottom:1px solid rgba(255,255,255,.08); }
+        td.glass-left, td.glass-mid { border-right:1px solid rgba(255,255,255,.1)!important; }
+        td.glass-left { border-left:1px solid rgba(255,255,255,.08); border-radius:16px 0 0 16px; }
+        td.glass-right { border-right:1px solid rgba(255,255,255,.08); border-radius:0 16px 16px 0; }
+        tr.glass td:first-child { border-radius:16px 0 0 16px; }
+        tr.glass td:last-child { border-radius:0 16px 16px 0; }
+        .stat-card { background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:16px; text-align:center; transition:all .3s; }
+        .stat-card:hover { background:rgba(255,255,255,.06); transform:translateY(-2px); }
+        .custom-scrollbar::-webkit-scrollbar { width:4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background:rgba(99,102,241,.3); border-radius:10px; }
+        #success-overlay { position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center; background:rgba(3,7,18,.95); backdrop-filter:blur(20px); pointer-events:none; }
+        #success-overlay * { pointer-events:none; }
+        .success-glow { box-shadow:0 0 100px rgba(16,185,129,.4); animation:pulse-glow 2s infinite; }
+        @keyframes pulse-glow { 0%,100%{transform:scale(1);opacity:.8} 50%{transform:scale(1.1);opacity:1} }
+        #confirm-modal { position:fixed; inset:0; z-index:99999; display:none; align-items:center; justify-content:center; padding:1rem; }
+        .backdrop-panic { background:radial-gradient(circle,rgba(153,27,27,.6),rgba(3,7,18,.98))!important; backdrop-filter:blur(25px) grayscale(1)!important; display:flex!important; }
+        .modal-urgent { animation:shake-urgent .4s cubic-bezier(.36,.07,.19,.97) both; box-shadow:0 0 150px rgba(239,68,68,.7)!important; border:3px solid #ef4444!important; }
+        @keyframes shake-urgent { 0%,100%{transform:translateX(0) scale(1)} 10%,30%,50%,70%,90%{transform:translateX(-8px) scale(1.02)} 20%,40%,60%,80%{transform:translateX(8px) scale(1.02)} }
+        .radar-container { width:200px; height:200px; position:relative; }
+        .radar-circle { position:absolute; inset:0; border:1px solid rgba(99,102,241,.2); border-radius:50%; }
+        .radar-pulse { position:absolute; inset:0; border:2px solid rgba(99,102,241,.4); border-radius:50%; animation:radar-pulse 2s infinite; }
+        @keyframes radar-pulse { 0%{transform:scale(.8);opacity:0} 50%{opacity:.4} 100%{transform:scale(2.2);opacity:0} }
+        .radar-beam { position:absolute; inset:-1px; border-radius:50%; background:conic-gradient(from 0deg,transparent 80%,rgba(99,102,241,.4) 100%); animation:radar-beam 4s linear infinite; }
+        @keyframes radar-beam { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+        .page-enter { animation:slideUp .5s cubic-bezier(.2,.8,.2,1) forwards; }
+        @keyframes slideUp { 0%{opacity:0;transform:translateY(20px)} 100%{opacity:1;transform:translateY(0)} }
+        .hidden { display:none!important; }
+        .flex { display:flex!important; }
+        .items-center { align-items:center; }
+        .justify-center { justify-content:center; }
+        .flex-col { flex-direction:column; }
+        .gap-2 { gap:8px; }
+        .gap-3 { gap:12px; }
+        .gap-4 { gap:16px; }
+        .gap-6 { gap:24px; }
+        .w-full { width:100%; }
+        .max-w-2xl { max-width:672px; }
+        .max-w-3xl { max-width:768px; }
+        .max-w-4xl { max-width:896px; }
+        .max-w-\[420px\] { max-width:420px; }
+        .max-w-\[1600px\] { max-width:1600px; }
+        .mx-auto { margin-left:auto; margin-right:auto; }
+        .p-4 { padding:16px; }
+        .p-6 { padding:24px; }
+        .p-8 { padding:32px; }
+        .p-10 { padding:40px; }
+        .px-4 { padding-left:16px; padding-right:16px; }
+        .px-8 { padding-left:32px; padding-right:32px; }
+        .py-2 { padding-top:8px; padding-bottom:8px; }
+        .py-3 { padding-top:12px; padding-bottom:12px; }
+        .py-4 { padding-top:16px; padding-bottom:16px; }
+        .pt-20 { padding-top:80px; }
+        .pb-12 { padding-bottom:48px; }
+        .mb-4 { margin-bottom:16px; }
+        .mb-6 { margin-bottom:24px; }
+        .mb-8 { margin-bottom:32px; }
+        .mt-2 { margin-top:8px; }
+        .mt-4 { margin-top:16px; }
+        .rounded-2xl { border-radius:16px; }
+        .rounded-3xl { border-radius:24px; }
+        .rounded-full { border-radius:9999px; }
+        .border { border:1px solid; }
+        .border-white\/5 { border-color:rgba(255,255,255,.05); }
+        .border-white\/10 { border-color:rgba(255,255,255,.1); }
+        .border-emerald-500\/20 { border-color:rgba(16,185,129,.2); }
+        .bg-black\/20 { background:rgba(0,0,0,.2); }
+        .bg-black\/40 { background:rgba(0,0,0,.4); }
+        .bg-white\/5 { background:rgba(255,255,255,.05); }
+        .bg-emerald-600 { background:#059669; }
+        .bg-red-600 { background:#dc2626; }
+        .bg-red-500\/10 { background:rgba(239,68,68,.1); }
+        .text-white { color:#fff; }
+        .text-slate-400 { color:#94a3b8; }
+        .text-slate-500 { color:#64748b; }
+        .text-emerald-400 { color:#34d399; }
+        .text-indigo-400 { color:#818cf8; }
+        .text-red-400 { color:#f87171; }
+        .text-red-500 { color:#ef4444; }
+        .text-2xl { font-size:24px; }
+        .text-3xl { font-size:30px; }
+        .text-5xl { font-size:48px; }
+        .text-xs { font-size:12px; }
+        .text-sm { font-size:14px; }
+        .text-base { font-size:16px; }
+        .text-lg { font-size:18px; }
+        .text-xl { font-size:20px; }
+        .font-black { font-weight:900; }
+        .font-bold { font-weight:700; }
+        .font-medium { font-weight:500; }
+        .uppercase { text-transform:uppercase; }
+        .italic { font-style:italic; }
+        .tracking-wide { letter-spacing:.025em; }
+        .tracking-wider { letter-spacing:.05em; }
+        .tracking-widest { letter-spacing:.1em; }
+        .relative { position:relative; }
+        .fixed { position:fixed; }
+        .sticky { position:sticky; }
+        .inset-0 { inset:0; }
+        .top-0 { top:0; }
+        .bottom-0 { bottom:0; }
+        .left-0 { left:0; }
+        .right-0 { right:0; }
+        .z-10 { z-index:10; }
+        .z-50 { z-index:50; }
+        .z-\[100\] { z-index:100; }
+        .z-\[10001\] { z-index:10001; }
+        .z-\[10004\] { z-index:10004; }
+        .z-\[100000\] { z-index:100000; }
+        .z-\[11000\] { z-index:11000; }
+        .z-\[99999\] { z-index:99999; }
+        .z-\[999999\] { z-index:999999; }
+        .overflow-hidden { overflow:hidden; }
+        .overflow-y-auto { overflow-y:auto; }
+        .h-16 { height:64px; }
+        .h-20 { height:80px; }
+        .h-24 { height:96px; }
+        .min-h-screen { min-height:100vh; }
+        .min-h-\[700px\] { min-height:700px; }
+        .flex-1 { flex:1; }
+        .grid { display:grid; }
+        .grid-cols-1 { grid-template-columns:1fr; }
+        .grid-cols-3 { grid-template-columns:repeat(3,1fr); }
+        .grid-cols-4 { grid-template-columns:repeat(4,1fr); }
+        .lg\:grid-cols-12 { grid-template-columns:repeat(12,1fr); }
+        .lg\:col-span-4 { grid-column:span 4; }
+        .lg\:col-span-8 { grid-column:span 8; }
+        .gap-3 { gap:12px; }
+        .gap-6 { gap:24px; }
+        .lg\:gap-10 { gap:40px; }
+        .object-cover { object-fit:cover; }
+        .shadow-2xl { box-shadow:0 25px 50px -12px rgba(0,0,0,.5); }
+        .shadow-lg { box-shadow:0 10px 15px -3px rgba(0,0,0,.3); }
+        .shadow-inner { box-shadow:inset 0 2px 4px 0 rgba(0,0,0,.2); }
+        .animate-pulse { animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+        .animate-spin { animation:spin 1s linear infinite; }
+        @keyframes spin { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+        .animate-bounce { animation:bounce 1s infinite; }
+        @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+        .cursor-pointer { cursor:pointer; }
+        .cursor-grab { cursor:grab; }
+        .cursor-zoom-in { cursor:zoom-in; }
+        .cursor-zoom-out { cursor:zoom-out; }
+        .select-none { user-select:none; }
+        .backdrop-blur-2xl { backdrop-filter:blur(40px); }
+        .backdrop-blur-md { backdrop-filter:blur(20px); }
+        .backdrop-blur-xl { backdrop-filter:blur(30px); }
+        @media (min-width:1024px) {
+            .lg\:px-10 { padding-left:40px; padding-right:40px; }
+            .lg\:pt-28 { padding-top:112px; }
+            .lg\:p-10 { padding:40px; }
+            .lg\:p-8 { padding:32px; }
+            .lg\:w-12 { width:48px; }
+            .lg\:h-12 { height:48px; }
+            .lg\:h-20 { height:80px; }
+            .lg\:text-2xl { font-size:30px; }
+            .lg\:text-3xl { font-size:36px; }
+            .lg\:text-xl { font-size:24px; }
+        }
+
+        /* ===== PHÂN CHIA GIAO DIỆN RÕ RÀNG ===== */
+        /* 1. GIAO DIỆN MẶC ĐỊNH - HIỂN THỊ KHI CHƯA ĐĂNG NHẬP */
+        #view-default {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 70vh;
+            text-align: center;
+            padding: 20px;
+        }
+        #view-default .default-icon {
+            font-size: 80px;
+            color: rgba(99,102,241,0.3);
+            margin-bottom: 24px;
+        }
+        #view-default h1 {
+            font-size: 42px;
+            font-weight: 900;
+            font-style: italic;
+            background: linear-gradient(to bottom, #ffffff, rgba(255,255,255,0.3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            letter-spacing: -1px;
+        }
+        #view-default .sub-text {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-top: 8px;
+        }
+        #view-default .btn-default {
+            margin-top: 32px;
+            padding: 16px 48px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-weight: 900;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 30px rgba(99,102,241,0.3);
+        }
+        #view-default .btn-default:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 50px rgba(99,102,241,0.5);
+        }
+
+        /* 2. GIAO DIỆN ĐĂNG NHẬP - HIỂN THỊ KHI BẤM ĐĂNG NHẬP */
+        #view-login {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        #view-login.active-flex { display: flex!important; }
+
+        /* 3. GIAO DIỆN ADMIN - HIỂN THỊ SAU KHI ĐĂNG NHẬP THÀNH CÔNG */
+        #view-admin {
+            display: none;
+        }
+        #view-admin.active { display: grid!important; }
+
+        /* 4. GIAO DIỆN NGƯỜI ĐIỀN FORM - HIỂN THỊ KHI CÓ ?form=code */
+        #view-user {
+            display: none;
+        }
+        #view-user.active { display: block!important; }
+
+        .form-key-badge {
+            display: inline-block;
+            background: rgba(16,185,129,0.15);
+            border: 1px solid rgba(16,185,129,0.2);
+            padding: 4px 16px;
+            border-radius: 9999px;
+            font-size: 9px;
+            font-weight: 900;
+            color: #34d399;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="initial-loader" class="fixed inset-0 z-[11000] flex flex-col items-center justify-center bg-[#030712]">
+    <div class="mesh-bg"></div>
+    <div class="relative flex flex-col items-center">
+        <div class="radar-container mb-8">
+            <div class="radar-circle"></div>
+            <div class="radar-circle" style="inset:20%"></div>
+            <div class="radar-circle" style="inset:40%"></div>
+            <div class="radar-pulse"></div>
+            <div class="radar-beam"></div>
+            <div class="absolute inset-0 flex items-center justify-center">
+                <div class="w-2.5 h-2.5 bg-indigo-500 rounded-full shadow-[0_0_20px_rgba(99,102,241,1)]"></div>
+            </div>
+        </div>
+        <div class="text-center space-y-2">
+            <h2 class="text-indigo-400 text-[10px] font-black uppercase tracking-[5px] animate-pulse">S-FORM PRO</h2>
+            <p id="loader-text" class="text-white/40 text-[8px] font-bold uppercase tracking-[2px]">Đang khởi tạo hệ thống...</p>
+        </div>
+    </div>
+</div>
+
+<div class="mesh-bg"></div>
+
+<!-- SUCCESS OVERLAY -->
+<div id="success-overlay" class="fixed inset-0 z-[100000] hidden flex flex-col items-center justify-center bg-[#030712]/95 backdrop-blur-2xl">
+    <div class="absolute w-48 h-48 bg-emerald-500/10 rounded-full blur-[100px] animate-pulse"></div>
+    <div class="relative text-center space-y-6 animate-in zoom-in duration-500">
+        <div class="relative mx-auto w-24 h-24">
+            <div class="absolute inset-0 bg-emerald-500 rounded-full success-glow opacity-50"></div>
+            <div class="absolute inset-1.5 bg-[#030712] rounded-full flex items-center justify-center border-2 border-emerald-500/20">
+                <svg class="w-12 h-12 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="space-y-1">
+            <h2 class="text-5xl font-black italic tracking-tighter uppercase leading-none bg-gradient-to-b from-white to-white/30 bg-clip-text text-transparent">GỬI THÀNH CÔNG</h2>
+            <p class="text-emerald-400 font-bold tracking-[0.3em] uppercase text-[10px] opacity-90">Cảm ơn bạn đã tham gia</p>
+        </div>
+        <div class="bg-white/5 px-6 py-2 rounded-full border border-white/5">
+            <p class="text-slate-400 text-xs font-medium tracking-wide">Thông tin đã được ghi nhận</p>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- CONFIRM MODAL -->
+<div id="confirm-modal" class="fixed inset-0 z-[99999] hidden items-center justify-center p-4">
+    <div class="glass p-10 rounded-[40px] max-w-lg w-full text-center relative overflow-hidden">
+        <div class="relative z-10">
+            <div class="w-24 h-24 bg-red-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl animate-bounce">
+                <i class="fa-solid fa-triangle-exclamation text-white text-4xl"></i>
+            </div>
+            <h3 class="text-3xl font-black uppercase italic mb-4 text-red-500">XÁC NHẬN</h3>
+            <div class="bg-red-500/10 border border-red-500/20 p-6 rounded-2xl mb-8">
+                <p id="confirm-msg" class="text-white text-base font-bold leading-relaxed uppercase tracking-tighter"></p>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="closeConfirm(false)" class="flex-1 py-5 rounded-2xl font-black bg-white/5 text-slate-400 uppercase text-xs hover:bg-white/10 transition-colors">HỦY</button>
+                <button id="confirm-btn-yes" class="flex-1 py-5 rounded-2xl font-black bg-red-600 text-white uppercase text-xs shadow-lg active:scale-90 transition-all hover:bg-red-500">ĐỒNG Ý</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="min-h-screen flex flex-col relative z-10">
+    <!-- NAVBAR -->
+    <nav class="fixed top-0 left-0 right-0 h-16 lg:h-20 flex items-center justify-between px-4 lg:px-10 border-b border-white/5 backdrop-blur-2xl bg-[#030712]/90 z-[100]">
+        <div class="flex items-center gap-2 lg:gap-3">
+            <img src="https://i.ibb.co/XfkmdYjC/LOGO-S-CHECK.png" alt="Logo" class="w-8 lg:w-12 h-8 lg:h-12 object-cover rounded-lg shadow-lg border border-white/10">
+            <div>
+                <span class="text-lg lg:text-2xl font-black tracking-tighter uppercase italic">S-FORM</span>
+                <span class="block text-[6px] lg:text-[8px] font-black tracking-[2px] text-emerald-400 -mt-1 uppercase">Pro</span>
+            </div>
+        </div>
+        <div id="nav-auth" class="flex gap-2 lg:gap-4 text-[8px] lg:text-[10px]"></div>
+    </nav>
+
+    <main class="flex-1 w-full px-4 lg:px-10 pt-20 lg:pt-28 pb-12 flex flex-col items-center justify-center">
+
+        <!-- ============================================================ -->
+        <!-- 1. GIAO DIỆN MẶC ĐỊNH - HIỂN THỊ KHI CHƯA ĐĂNG NHẬP -->
+        <!-- ============================================================ -->
+        <div id="view-default" class="page-enter">
+            <div class="default-icon">
+                <i class="fa-solid fa-pen-to-square"></i>
+            </div>
+            <h1>S-FORM PRO</h1>
+            <p class="sub-text">Nền tảng tạo form khảo sát & đăng ký</p>
+            <div class="mt-6 flex flex-wrap gap-4 justify-center">
+                <button onclick="showLogin()" class="btn-default">
+                    <i class="fa-solid fa-right-to-bracket mr-2"></i> Đăng nhập
+                </button>
+                <button onclick="showLogin(true)" class="btn-default" style="background:linear-gradient(135deg,#059669,#10b981);">
+                    <i class="fa-solid fa-user-plus mr-2"></i> Đăng ký
+                </button>
+            </div>
+            <div class="mt-8 text-slate-500 text-[10px] font-bold uppercase tracking-[2px]">
+                <i class="fa-solid fa-qrcode mr-2 text-emerald-400"></i>
+                Quét mã QR để tham gia form
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- 2. GIAO DIỆN ĐĂNG NHẬP/ĐĂNG KÝ -->
+        <!-- ============================================================ -->
+        <div id="view-login" class="w-full max-w-[420px] mx-auto px-4 page-enter flex-col justify-center items-center">
+            <div class="text-center w-full" style="margin-bottom: clamp(1rem, 3vh, 2rem);">
+                <div class="relative inline-block mb-3">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-emerald-600 to-cyan-400 rounded-2xl blur opacity-25"></div>
+                    <img src="https://i.ibb.co/XfkmdYjC/LOGO-S-CHECK.png" class="relative w-16 lg:w-20 h-16 lg:h-20 mx-auto rounded-2xl border border-white/20 shadow-2xl object-cover">
+                </div>
+                <h1 class="text-2xl lg:text-3xl font-black uppercase tracking-wide italic bg-gradient-to-br from-white to-gray-300 bg-clip-text text-transparent leading-relaxed pb-2">S-FORM PRO</h1>
+                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-[3px]">Tạo form khảo sát & đăng ký</p>
+            </div>
+
+            <div class="w-full relative group">
+                <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20">
+                    <div class="bg-emerald-600 px-7 py-1.5 rounded-full border border-white/20 shadow-xl">
+                        <span id="auth-subtitle" class="text-[10px] text-white font-black uppercase tracking-[3px] whitespace-nowrap">HỆ THỐNG TRUY CẬP</span>
+                    </div>
+                </div>
+                <div class="absolute -inset-1 bg-gradient-to-r from-emerald-500/20 to-blue-600/20 rounded-[2.5rem] blur-xl opacity-50"></div>
+                <div class="glass relative pt-12 pb-6 px-6 lg:p-10 rounded-[2rem] border border-white/10 shadow-2xl backdrop-blur-3xl bg-black/40 w-full" style="display:flex; flex-direction:column; gap:clamp(0.75rem,2vh,1.25rem);">
+                    <div class="space-y-4">
+                        <div class="space-y-1.5 field-container">
+                            <div class="flex items-center gap-2 ml-2">
+                                <div class="dot-signal"></div>
+                                <label class="text-[10px] text-emerald-400/80 uppercase font-bold tracking-widest transition-all">Tài khoản</label>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-emerald-400/60"><i class="fa-solid fa-user-shield text-sm"></i></span>
+                                <input type="text" id="auth-identifier" placeholder="Email hoặc SĐT" class="w-full pl-11 pr-4 py-3.5 rounded-2xl outline-none transition-all">
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 field-container">
+                            <div class="flex items-center gap-2 ml-2">
+                                <div class="dot-signal"></div>
+                                <label class="text-[10px] text-emerald-400/80 uppercase font-bold tracking-widest transition-all">Mật khẩu</label>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-emerald-400/60"><i class="fa-solid fa-lock text-sm"></i></span>
+                                <input type="password" id="auth-password" placeholder="••••••••" class="w-full pl-11 pr-12 py-3.5 rounded-2xl outline-none transition-all">
+                                <button type="button" onclick="togglePassword('auth-password')" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-500 hover:text-white transition-colors"><i class="fa-solid fa-eye text-sm"></i></button>
+                            </div>
+                        </div>
+                        <div id="confirm-password-container" class="space-y-1.5 field-container" style="max-height:0; opacity:0; overflow:hidden; transition:all 0.4s ease; margin-top:0;">
+                            <div class="flex items-center gap-2 ml-2">
+                                <div class="dot-signal"></div>
+                                <label class="text-[10px] text-emerald-400/80 uppercase font-bold tracking-widest transition-all">Xác nhận mật khẩu</label>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-emerald-400/60"><i class="fa-solid fa-check-double text-sm"></i></span>
+                                <input type="password" id="auth-confirm-password" placeholder="••••••••" class="w-full pl-11 pr-12 py-3.5 rounded-2xl outline-none transition-all">
+                                <button type="button" onclick="togglePassword('auth-confirm-password')" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-500 hover:text-white transition-colors"><i class="fa-solid fa-eye text-sm"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-2 space-y-3">
+                        <button onclick="handleAuth()" class="group relative w-full overflow-hidden rounded-2xl bg-emerald-600 hover:bg-emerald-500 px-8 py-4 text-white transition-all active:scale-[0.98] shadow-lg shadow-emerald-900/20">
+                            <span id="btn-auth-text" class="relative font-black uppercase tracking-widest text-[12px]">Xác nhận truy cập</span>
+                        </button>
+                        <button id="btn-toggle-auth" onclick="toggleAuthMode()" class="w-full text-[10px] text-slate-400 hover:text-emerald-400 uppercase font-bold tracking-[2px] transition-colors py-1">
+                            Chưa có tài khoản? <span class="text-emerald-400 underline decoration-emerald-500/30 underline-offset-4">Đăng ký</span>
+                        </button>
+                        <button onclick="showDefault()" class="w-full text-[9px] text-slate-500 hover:text-slate-400 uppercase font-bold tracking-[2px] transition-colors py-1 mt-2">
+                            <i class="fa-solid fa-arrow-left mr-1"></i> Quay lại
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- 3. GIAO DIỆN ADMIN - QUẢN LÝ FORM -->
+        <!-- ============================================================ -->
+        <div id="view-admin" class="w-full max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 page-enter items-start px-4">
+            
+            <!-- LEFT COLUMN - TẠO FORM -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="glass p-6 lg:p-8 rounded-[32px] border border-white/10 shadow-2xl relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-8 border-l-4 border-emerald-500 pl-4">
+                        <h3 class="text-xs font-black text-emerald-400 uppercase tracking-[3px] italic">Tạo Form mới</h3>
+                        <button onclick="showHistory()" class="text-[10px] font-black text-slate-400 hover:text-white flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-clock-rotate-left"></i> LỊCH SỬ
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <!-- Title -->
+                        <div class="space-y-2 field-container">
+                            <div class="flex items-center gap-2 ml-2">
+                                <div class="dot-signal"></div>
+                                <label class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Tiêu đề form</label>
+                            </div>
+                            <input type="text" id="a-title" placeholder="Ví dụ: Đăng ký tham gia cuộc thi..." class="w-full p-4 rounded-2xl font-bold bg-white/5 border border-white/10 outline-none focus:border-emerald-500/50 transition-all">
+                        </div>
+
+                        <!-- Description -->
+                        <div class="space-y-2 field-container">
+                            <div class="flex items-center gap-2 ml-2">
+                                <div class="dot-signal"></div>
+                                <label class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Mô tả</label>
+                            </div>
+                            <textarea id="a-description" rows="2" placeholder="Mô tả ngắn về form..." class="w-full p-4 rounded-2xl font-bold bg-white/5 border border-white/10 outline-none focus:border-emerald-500/50 transition-all resize-none"></textarea>
+                        </div>
+
+                        <!-- Fields Builder -->
+                        <div class="space-y-3">
+                            <div class="flex flex-col ml-2">
+                                <label class="text-[9px] font-black text-indigo-400 uppercase tracking-[3px]">Câu hỏi & trường nhập</label>
+                                <span class="text-[7px] text-slate-500 font-bold uppercase tracking-[1px] mt-0.5">Kéo thả để sắp xếp lại thứ tự</span>
+                            </div>
+                            <div id="admin-fields-list" class="space-y-2 bg-black/20 p-3 rounded-2xl max-h-[35vh] overflow-y-auto custom-scrollbar border border-white/5"></div>
+                            
+                            <!-- Add field buttons -->
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="addField('text')" class="py-2 border border-white/10 rounded-xl text-[8px] font-black text-slate-400 hover:text-white hover:border-indigo-500/50 transition-all uppercase"><i class="fa-solid fa-font mr-1"></i> Text</button>
+                                <button onclick="addField('radio')" class="py-2 border border-white/10 rounded-xl text-[8px] font-black text-slate-400 hover:text-white hover:border-indigo-500/50 transition-all uppercase"><i class="fa-solid fa-circle-dot mr-1"></i> Radio</button>
+                                <button onclick="addField('checkbox')" class="py-2 border border-white/10 rounded-xl text-[8px] font-black text-slate-400 hover:text-white hover:border-indigo-500/50 transition-all uppercase"><i class="fa-solid fa-square-check mr-1"></i> Checkbox</button>
+                                <button onclick="addField('select')" class="py-2 border border-white/10 rounded-xl text-[8px] font-black text-slate-400 hover:text-white hover:border-indigo-500/50 transition-all uppercase"><i class="fa-solid fa-list mr-1"></i> Select</button>
+                                <button onclick="addField('textarea')" class="py-2 border border-white/10 rounded-xl text-[8px] font-black text-slate-400 hover:text-white hover:border-indigo-500/50 transition-all uppercase"><i class="fa-solid fa-align-left mr-1"></i> Textarea</button>
+                                <button onclick="addField('email')" class="py-2 border border-white/10 rounded-xl text-[8px] font-black text-slate-400 hover:text-white hover:border-indigo-500/50 transition-all uppercase"><i class="fa-solid fa-envelope mr-1"></i> Email</button>
+                            </div>
+                        </div>
+
+                        <!-- Activate -->
+                        <button id="btn-session-action" onclick="activateForm()" class="btn-glow w-full py-4 rounded-2xl text-white font-black uppercase text-xs tracking-[2px]">KÍCH HOẠT FORM</button>
+
+                        <!-- QR -->
+                        <div id="qr-container" class="hidden pt-4 border-t border-white/5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Chia sẻ form</span>
+                                <button onclick="copyFormLink()" class="text-[9px] font-black text-indigo-400 hover:text-white transition-colors"><i class="fa-regular fa-copy mr-1"></i> Sao chép link</button>
+                            </div>
+                            <div id="qr-code" class="inline-block p-4 bg-white rounded-3xl cursor-zoom-in" onclick="zoomQR()"></div>
+                            <p id="display-room-code" class="text-xs font-black text-white tracking-[2px] italic uppercase"></p>
+                            <button onclick="downloadQR()" class="w-full py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase hover:bg-white/10 transition-all">Tải mã QR (PNG)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN - QUẢN LÝ PHẢN HỒI -->
+            <div class="lg:col-span-8 glass p-6 lg:p-10 rounded-[32px] border border-white/10 flex flex-col min-h-[700px] shadow-2xl relative">
+                <div class="flex justify-between items-start mb-6 flex-wrap gap-3">
+                    <div>
+                        <h2 id="report-title" class="text-3xl font-black italic uppercase tracking-tighter">Phản hồi</h2>
+                        <span id="report-subtitle" class="text-[9px] text-slate-500 font-bold uppercase tracking-[2px]">Chưa có form nào được kích hoạt</span>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="exportToExcel()" class="flex items-center gap-2 px-4 py-3 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-2xl text-[10px] font-black uppercase hover:bg-emerald-500 hover:text-white transition-all"><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
+                        <button onclick="clearLogs()" class="px-4 py-3 bg-red-500/10 text-red-500 border border-red-500/20 rounded-2xl text-[10px] font-black uppercase hover:bg-red-500 hover:text-white transition-all">🗑 Xóa</button>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="grid grid-cols-4 gap-3 mb-6" id="stats-container">
+                    <div class="stat-card"><p class="text-[8px] text-slate-500 uppercase font-bold">Tổng phản hồi</p><p id="stat-total" class="text-2xl font-black text-white">0</p></div>
+                    <div class="stat-card"><p class="text-[8px] text-slate-500 uppercase font-bold">Hôm nay</p><p id="stat-today" class="text-2xl font-black text-emerald-400">0</p></div>
+                    <div class="stat-card"><p class="text-[8px] text-slate-500 uppercase font-bold">Tuần này</p><p id="stat-week" class="text-2xl font-black text-indigo-400">0</p></div>
+                    <div class="stat-card"><p class="text-[8px] text-slate-500 uppercase font-bold">Tỷ lệ hoàn thành</p><p id="stat-rate" class="text-2xl font-black text-amber-400">0%</p></div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-container flex-1 border border-white/5 rounded-2xl bg-black/20 overflow-auto custom-scrollbar">
+                    <table class="w-full text-left border-separate border-spacing-0">
+                        <thead id="table-head" class="text-slate-500 text-[10px] uppercase font-black tracking-widest sticky top-0 bg-[#0f172a] z-10"></thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- 4. GIAO DIỆN NGƯỜI ĐIỀN FORM - HIỂN THỊ KHI CÓ ?form=code -->
+        <!-- ============================================================ -->
+        <div id="view-user" class="w-full max-w-2xl px-2 lg:px-0 page-enter pb-6 lg:pb-0 mx-auto">
+            <div id="u-step-2" class="glass p-6 lg:p-10 rounded-3xl space-y-8">
+                <div class="flex justify-between items-center border-b border-white/5 pb-4">
+                    <div>
+                        <span id="u-title" class="text-lg font-black text-emerald-400 uppercase italic"></span>
+                        <div id="user-form-key" class="form-key-badge">
+                            <i class="fa-solid fa-key mr-1"></i> Key: <span id="u-form-key-value">---</span>
+                        </div>
+                    </div>
+                    <button onclick="goHome()" class="w-8 h-8 flex items-center justify-center bg-white/5 rounded-full text-slate-500 hover:text-white transition-colors">
+                        <i class="fa-solid fa-house"></i>
+                    </button>
+                </div>
+                <div id="u-form" class="space-y-4"></div>
+                <button type="button" onclick="submitFormResponse(event)" class="btn-glow w-full py-4 rounded-2xl uppercase font-black text-xl">GỬI PHẢN HỒI</button>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- BOTTOM BAR -->
+<div class="fixed bottom-0 left-0 right-0 bg-[#030712]/95 backdrop-blur-md border-t border-white/5 py-2.5 z-[100]">
+    <p class="text-[9px] text-slate-500 uppercase tracking-[2px] text-center flex items-center justify-center gap-2">
+        <span>© 2026</span> 
+        <span class="w-[1px] h-2 bg-white/10"></span> 
+        <span>Thiết kế bởi <b class="text-emerald-400 font-extrabold">Cao Nguyễn Hồng Phi</b></span>
+    </p>
+</div>
+
+<!-- QR ZOOM OVERLAY -->
+<div id="qr-zoom-overlay" class="fixed inset-0 z-[10001] hidden items-center justify-center cursor-zoom-out" onclick="closeQRZoom()" style="background:#000000 !important; backdrop-filter:blur(100px) !important;">
+    <div class="bg-white p-8 rounded-[32px] flex flex-col items-center justify-center max-w-[95vw] max-h-[95vh] shadow-[0_0_100px_rgba(0,0,0,0.5)]" onclick="event.stopPropagation()">
+        <div id="qr-zoom-content" class="bg-white"></div>
+        <div class="text-center mt-4">
+            <h3 class="text-black text-2xl lg:text-3xl font-black uppercase tracking-tighter italic">QUÉT MÃ THAM GIA</h3>
+            <p class="text-slate-400 text-[8px] font-bold uppercase tracking-[4px] mt-1">S-FORM PRO SYSTEM</p>
+        </div>
+    </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div id="history-modal" class="fixed inset-0 z-[10004] hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="glass p-6 lg:p-8 rounded-[32px] max-w-3xl w-full max-h-[80vh] flex flex-col border border-white/10">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-black uppercase italic text-emerald-400">📋 Lịch sử form</h3>
+            <button onclick="closeHistory()" class="w-8 h-8 flex items-center justify-center bg-white/5 rounded-full hover:bg-red-500/20 hover:text-red-400 transition-colors text-slate-400">✕</button>
+        </div>
+        <input type="text" id="history-search" oninput="filterHistory()" placeholder="🔍 Tìm kiếm..." class="w-full p-3 mb-4 rounded-xl text-xs bg-white/5 border border-white/10 focus:border-emerald-500/50 outline-none transition-all">
+        <div id="history-list" class="flex-1 overflow-y-auto space-y-3 custom-scrollbar"></div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// 🔥 FIREBASE CONFIG
+// ============================================================
+const firebaseConfig = {
+    apiKey: "AIzaSyB-tExpX_fDnA9UVYv3G3xsRbyNqpjNj_Y",
+    authDomain: "fir-s-form.firebaseapp.com",
+    databaseURL: "https://fir-s-form-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "fir-s-form",
+    storageBucket: "fir-s-form.firebasestorage.app",
+    messagingSenderId: "660073358984",
+    appId: "1:660073358984:web:9c0217a6cda1cb107a213d"
+};
+
+let rdb = null;
+let auth = null;
+
+try {
+    firebase.initializeApp(firebaseConfig);
+    rdb = firebase.database();
+    auth = firebase.auth();
+    console.log('✅ Firebase initialized successfully');
+} catch (e) {
+    console.warn('⚠️ Firebase initialization error:', e);
+}
+
+// ============================================================
+// 📌 GLOBAL STATE
+// ============================================================
+let isLoginMode = true;
+let currentForm = null;
+let userForm = null;
+let confirmCallback = null;
+let lastQRUrl = "";
+let isAttendanceSuccess = false;
+let isProcessing = false;
+let fieldIdCounter = 0;
+let draggedItem = null;
+
+// ============================================================
+// 🎯 VIEW MANAGEMENT - PHÂN CHIA GIAO DIỆN RÕ RÀNG
+// ============================================================
+
+// 1. HIỂN THỊ GIAO DIỆN MẶC ĐỊNH (CHƯA ĐĂNG NHẬP)
+function showDefault() {
+    document.getElementById('view-default').style.display = 'flex';
+    document.getElementById('view-login').classList.remove('active-flex');
+    document.getElementById('view-login').style.display = 'none';
+    document.getElementById('view-admin').classList.remove('active');
+    document.getElementById('view-admin').style.display = 'none';
+    document.getElementById('view-user').classList.remove('active');
+    document.getElementById('view-user').style.display = 'none';
+    document.querySelector('nav').classList.add('hidden');
+}
+
+// 2. HIỂN THỊ GIAO DIỆN ĐĂNG NHẬP
+function showLogin(isRegister = false) {
+    document.getElementById('view-default').style.display = 'none';
+    document.getElementById('view-login').style.display = 'flex';
+    document.getElementById('view-login').classList.add('active-flex');
+    document.getElementById('view-admin').classList.remove('active');
+    document.getElementById('view-admin').style.display = 'none';
+    document.getElementById('view-user').classList.remove('active');
+    document.getElementById('view-user').style.display = 'none';
+    document.querySelector('nav').classList.add('hidden');
+    
+    if (isRegister && isLoginMode) {
+        toggleAuthMode();
+    }
+}
+
+// 3. HIỂN THỊ GIAO DIỆN ADMIN (ĐÃ ĐĂNG NHẬP)
+function showAdmin() {
+    document.getElementById('view-default').style.display = 'none';
+    document.getElementById('view-login').classList.remove('active-flex');
+    document.getElementById('view-login').style.display = 'none';
+    document.getElementById('view-admin').style.display = 'grid';
+    document.getElementById('view-admin').classList.add('active');
+    document.getElementById('view-user').classList.remove('active');
+    document.getElementById('view-user').style.display = 'none';
+    document.querySelector('nav').classList.remove('hidden');
+}
+
+// 4. HIỂN THỊ GIAO DIỆN NGƯỜI ĐIỀN FORM
+function showUser() {
+    document.getElementById('view-default').style.display = 'none';
+    document.getElementById('view-login').classList.remove('active-flex');
+    document.getElementById('view-login').style.display = 'none';
+    document.getElementById('view-admin').classList.remove('active');
+    document.getElementById('view-admin').style.display = 'none';
+    document.getElementById('view-user').style.display = 'block';
+    document.getElementById('view-user').classList.add('active');
+    document.querySelector('nav').classList.remove('hidden');
+}
+
+// QUAY VỀ TRANG CHỦ
+function goHome() {
+    window.location.href = window.location.pathname;
+}
+
+// ============================================================
+// 🔐 AUTH FUNCTIONS
+// ============================================================
+function togglePassword(id) {
+    const input = document.getElementById(id);
+    const icon = event.currentTarget.querySelector('i');
+    if (input.type === "password") {
+        input.type = "text";
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        input.type = "password";
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+}
+
+function toggleAuthMode() {
+    isLoginMode = !isLoginMode;
+    document.getElementById('auth-identifier').value = "";
+    document.getElementById('auth-password').value = "";
+    document.getElementById('auth-confirm-password').value = "";
+
+    const authSubtitle = document.getElementById('auth-subtitle');
+    const confirmField = document.getElementById('confirm-password-container');
+    const btnText = document.getElementById('btn-auth-text');
+    const toggleBtn = document.getElementById('btn-toggle-auth');
+
+    if (!isLoginMode) {
+        authSubtitle.innerText = "ĐĂNG KÝ TÀI KHOẢN";
+        authSubtitle.parentElement.classList.replace('bg-emerald-600', 'bg-blue-600');
+        confirmField.style.maxHeight = "150px";
+        confirmField.style.opacity = "1";
+        confirmField.style.marginTop = "1.25rem";
+        btnText.innerText = "Đăng ký ngay";
+        toggleBtn.innerHTML = "Đã có tài khoản? <span class='text-emerald-400 underline decoration-emerald-500/30 underline-offset-4'>Đăng nhập</span>";
+    } else {
+        authSubtitle.innerText = "ĐĂNG NHẬP HỆ THỐNG";
+        authSubtitle.parentElement.classList.replace('bg-blue-600', 'bg-emerald-600');
+        confirmField.style.maxHeight = "0";
+        confirmField.style.opacity = "0";
+        confirmField.style.marginTop = "0";
+        btnText.innerText = "Đăng nhập ngay";
+        toggleBtn.innerHTML = "Chưa có tài khoản? <span class='text-emerald-400 underline decoration-emerald-500/30 underline-offset-4'>Đăng ký</span>";
+    }
+}
+
+async function handleAuth() {
+    if (!auth) {
+        showToast("⚠️ Firebase chưa khởi tạo!", "error");
+        return;
+    }
+    
+    const input = document.getElementById('auth-identifier').value.trim();
+    const pass = document.getElementById('auth-password').value.trim();
+    const confirmPass = document.getElementById('auth-confirm-password').value.trim();
+    const btn = document.querySelector('button[onclick="handleAuth()"]');
+    
+    if (!input || !pass) {
+        showToast("📝 Nhập đủ thông tin!", "info");
+        return;
+    }
+    if (!isLoginMode && pass !== confirmPass) {
+        showToast("🔐 Mật khẩu xác nhận không khớp!", "error");
+        return;
+    }
+    
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch animate-spin"></i> ĐANG XỬ LÝ...';
+    btn.disabled = true;
+
+    let email = input.includes('@') ? input : input + "@gmail.com";
+    
+    try {
+        if (isLoginMode) {
+            await auth.signInWithEmailAndPassword(email, pass);
+        } else {
+            await auth.createUserWithEmailAndPassword(email, pass);
+            showToast("✅ Đăng ký thành công!", "success");
+            isLoginMode = true;
+            setTimeout(() => toggleAuthMode(), 100);
+        }
+    } catch (e) {
+        let friendlyMsg = "⚠️ Lỗi hệ thống. Vui lòng thử lại.";
+        if (e.code === 'auth/invalid-login-credentials') friendlyMsg = "❌ Sai tài khoản hoặc mật khẩu.";
+        else if (e.code === 'auth/user-not-found') friendlyMsg = "❌ Tài khoản không tồn tại.";
+        else if (e.code === 'auth/wrong-password') friendlyMsg = "❌ Mật khẩu không chính xác.";
+        else if (e.code === 'auth/email-already-in-use') friendlyMsg = "⚠️ Email đã được sử dụng.";
+        else if (e.code === 'auth/weak-password') friendlyMsg = "⚠️ Mật khẩu quá yếu (tối thiểu 6 ký tự).";
+        else if (e.code === 'auth/network-request-failed') friendlyMsg = "🌐 Lỗi kết nối mạng.";
+        showToast(friendlyMsg, "error");
+    } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+}
+
+function handleLogout() {
+    if (!auth) return;
+    localStorage.removeItem('sform_last_active');
+    auth.signOut();
+    showDefault();
+}
+
+// ============================================================
+// 💬 TOAST & CONFIRM
+// ============================================================
+function showToast(msg, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    
+    const toast = document.createElement('div');
+    const styles = {
+        success: { border: 'border-emerald-500', bg: 'bg-emerald-500/20', icon: 'fa-circle-check', text: 'text-emerald-400' },
+        error: { border: 'border-red-500', bg: 'bg-red-500/20', icon: 'fa-circle-xmark', text: 'text-red-400' },
+        info: { border: 'border-indigo-500', bg: 'bg-indigo-500/20', icon: 'fa-circle-info', text: 'text-indigo-400' }
+    };
+    const s = styles[type] || styles.info;
+    
+    toast.className = `toast-item glass p-4 rounded-2xl border-l-4 ${s.border} ${s.bg} backdrop-blur-xl cursor-pointer select-none active:scale-95 transition-transform`;
+    toast.innerHTML = `<div class="flex items-center gap-3"><i class="fa-solid ${s.icon} ${s.text} text-lg"></i><p class="text-xs font-black uppercase tracking-wider text-white">${msg}</p></div>`;
+
+    const closeToast = () => {
+        if (toast.classList.contains('toast-out')) return;
+        toast.classList.add('toast-out');
+        setTimeout(() => toast.remove(), 500);
+    };
+    toast.onclick = closeToast;
+    container.appendChild(toast);
+    setTimeout(closeToast, 4000);
+}
+
+function showConfirm(msg, callback) {
+    const modal = document.getElementById('confirm-modal');
+    const msgEl = document.getElementById('confirm-msg');
+    const content = modal.querySelector('.glass');
+    msgEl.innerText = msg;
+    modal.classList.remove('hidden');
+    modal.classList.add('backdrop-panic');
+    modal.style.zIndex = '99999';
+    content.classList.remove('modal-urgent');
+    void content.offsetWidth;
+    content.classList.add('modal-urgent');
+    confirmCallback = callback;
+}
+
+function closeConfirm(res) {
+    const modal = document.getElementById('confirm-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('backdrop-panic');
+    if(!res) confirmCallback = null;
+}
+
+document.getElementById('confirm-btn-yes').onclick = async function() {
+    if (confirmCallback) {
+        this.disabled = true;
+        const oldText = this.innerText;
+        this.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> ĐANG XỬ LÝ...';
+        try {
+            await confirmCallback();
+            closeConfirm(true);
+        } catch (e) {
+            showToast("Lỗi thực thi!", "error");
+            closeConfirm(false);
+        } finally {
+            this.disabled = false;
+            this.innerText = oldText;
+        }
+    }
+};
+
+// ============================================================
+// 📱 QR FUNCTIONS
+// ============================================================
+function zoomQR() {
+    if (!lastQRUrl) return;
+    const overlay = document.getElementById('qr-zoom-overlay');
+    const content = document.getElementById('qr-zoom-content');
+    content.innerHTML = `<img src="${lastQRUrl}" class="shadow-sm" style="width:80vmin;height:80vmin;object-fit:contain;border-radius:12px;">`;
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+}
+
+function closeQRZoom() {
+    const overlay = document.getElementById('qr-zoom-overlay');
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+}
+
+async function downloadQR() {
+    if (!lastQRUrl) return showToast("Không có mã QR!", "error");
+    showToast("Đang tạo ảnh...", "info");
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const qrImg = new Image();
+    qrImg.crossOrigin = "anonymous";
+    qrImg.src = lastQRUrl;
+    qrImg.onload = function() {
+        const canvasW = 1200, qrSize = 1000, padding = (canvasW - qrSize) / 2, canvasH = 1400;
+        canvas.width = canvasW; canvas.height = canvasH;
+        ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(qrImg, padding, padding, qrSize, qrSize);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "black";
+        ctx.font = "italic bold 82px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("THAM GIA FORM", canvasW / 2, qrSize + padding + 120);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 32px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("S - F O R M   P R O", canvasW / 2, qrSize + padding + 200);
+        const dataUrl = canvas.toDataURL("image/png");
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `SFORM_QR_${currentForm?.code || 'FORM'}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("Đã tải mã QR!", "success");
+    };
+    qrImg.onerror = function() { showToast("Lỗi tải ảnh!", "error"); };
+}
+
+function copyFormLink() {
+    if (!currentForm || !currentForm.code) return showToast("Chưa có form!", "error");
+    const url = window.location.origin + window.location.pathname + "?form=" + currentForm.code;
+    navigator.clipboard?.writeText(url).then(() => showToast("Đã sao chép link!", "success"))
+        .catch(() => showToast("Link: " + url, "info"));
+}
+
+// ============================================================
+// 🏗️ FORM BUILDER
+// ============================================================
+function addField(type, label = '') {
+    const list = document.getElementById('admin-fields-list');
+    const id = fieldIdCounter++;
+    const div = document.createElement('div');
+    div.className = "form-builder-item group";
+    div.draggable = true;
+    div.dataset.id = id;
+    div.dataset.type = type;
+    
+    let fieldHTML = '';
+    const typeLabels = {
+        text: 'Văn bản ngắn',
+        textarea: 'Văn bản dài',
+        radio: 'Chọn một đáp án',
+        checkbox: 'Chọn nhiều đáp án',
+        select: 'Danh sách chọn',
+        email: 'Địa chỉ email'
+    };
+    
+    if (type === 'radio' || type === 'checkbox') {
+        fieldHTML = `
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-grip-vertical text-slate-600 cursor-grab"></i>
+                <input type="text" class="field-label flex-1 p-2 rounded-xl text-[13px] font-bold bg-transparent border border-white/10 outline-none focus:border-emerald-500/50" 
+                       value="${label || 'Câu hỏi'}" placeholder="Nhập câu hỏi...">
+                <span class="text-[8px] text-slate-500 font-bold uppercase bg-white/5 px-2 py-1 rounded">${typeLabels[type] || type}</span>
+                <button onclick="this.closest('.form-builder-item').remove()" class="text-slate-600 hover:text-red-500 transition-colors px-2">✕</button>
+            </div>
+            <div class="pl-4 mt-2 space-y-1 options-container">
+                <div class="flex items-center gap-2">
+                    <input type="${type === 'radio' ? 'radio' : 'checkbox'}" disabled class="opacity-50">
+                    <input type="text" class="option-input flex-1 p-1.5 rounded-lg text-[12px] bg-transparent border border-white/5 outline-none focus:border-emerald-500/30" placeholder="Đáp án...">
+                    <button onclick="addOption(this)" class="text-[8px] font-black text-emerald-400 hover:text-emerald-300">+</button>
+                </div>
+            </div>
+            <input type="hidden" class="field-type" value="${type}">
+        `;
+    } else if (type === 'select') {
+        fieldHTML = `
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-grip-vertical text-slate-600 cursor-grab"></i>
+                <input type="text" class="field-label flex-1 p-2 rounded-xl text-[13px] font-bold bg-transparent border border-white/10 outline-none focus:border-emerald-500/50" 
+                       value="${label || 'Câu hỏi'}" placeholder="Nhập câu hỏi...">
+                <span class="text-[8px] text-slate-500 font-bold uppercase bg-white/5 px-2 py-1 rounded">${typeLabels[type]}</span>
+                <button onclick="this.closest('.form-builder-item').remove()" class="text-slate-600 hover:text-red-500 transition-colors px-2">✕</button>
+            </div>
+            <div class="pl-4 mt-2 space-y-1 options-container">
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-500 text-xs">▼</span>
+                    <input type="text" class="option-input flex-1 p-1.5 rounded-lg text-[12px] bg-transparent border border-white/5 outline-none focus:border-emerald-500/30" placeholder="Lựa chọn...">
+                    <button onclick="addOption(this)" class="text-[8px] font-black text-emerald-400 hover:text-emerald-300">+</button>
+                </div>
+            </div>
+            <input type="hidden" class="field-type" value="${type}">
+        `;
+    } else {
+        fieldHTML = `
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-grip-vertical text-slate-600 cursor-grab"></i>
+                <input type="text" class="field-label flex-1 p-2 rounded-xl text-[13px] font-bold bg-transparent border border-white/10 outline-none focus:border-emerald-500/50" 
+                       value="${label || 'Câu hỏi'}" placeholder="Nhập câu hỏi...">
+                <span class="text-[8px] text-slate-500 font-bold uppercase bg-white/5 px-2 py-1 rounded">${typeLabels[type] || type}</span>
+                <button onclick="this.closest('.form-builder-item').remove()" class="text-slate-600 hover:text-red-500 transition-colors px-2">✕</button>
+            </div>
+            <div class="pl-4 mt-2">
+                <input type="${type === 'email' ? 'email' : type === 'textarea' ? 'text' : type}" 
+                       class="w-full p-2 rounded-xl text-[12px] bg-white/5 border border-white/5 outline-none focus:border-emerald-500/30" 
+                       placeholder="${type === 'email' ? 'example@email.com' : 'Nhập câu trả lời...'}" disabled>
+            </div>
+            <input type="hidden" class="field-type" value="${type}">
+        `;
+    }
+    
+    div.innerHTML = fieldHTML;
+    list.appendChild(div);
+    
+    div.addEventListener('dragstart', handleDragStart);
+    div.addEventListener('dragend', handleDragEnd);
+    div.addEventListener('dragover', handleDragOver);
+    div.addEventListener('drop', handleDrop);
+    
+    setTimeout(() => list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' }), 10);
+}
+
+function addOption(btn) {
+    const container = btn.closest('.options-container');
+    const type = container.closest('.form-builder-item').dataset.type;
+    const inputType = type === 'radio' ? 'radio' : 'checkbox';
+    const div = document.createElement('div');
+    div.className = "flex items-center gap-2";
+    div.innerHTML = `
+        <input type="${inputType}" disabled class="opacity-50">
+        <input type="text" class="option-input flex-1 p-1.5 rounded-lg text-[12px] bg-transparent border border-white/5 outline-none focus:border-emerald-500/30" placeholder="Đáp án...">
+        <button onclick="this.parentElement.remove()" class="text-slate-600 hover:text-red-500 text-xs">✕</button>
+    `;
+    container.appendChild(div);
+}
+
+function handleDragStart(e) {
+    draggedItem = this;
+    this.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+}
+
+function handleDragEnd(e) {
+    this.classList.remove('dragging');
+    draggedItem = null;
+}
+
+function handleDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+}
+
+function handleDrop(e) {
+    e.preventDefault();
+    if (draggedItem === this) return;
+    const list = document.getElementById('admin-fields-list');
+    const items = [...list.children];
+    const fromIdx = items.indexOf(draggedItem);
+    const toIdx = items.indexOf(this);
+    if (fromIdx < toIdx) {
+        this.parentNode.insertBefore(draggedItem, this.nextSibling);
+    } else {
+        this.parentNode.insertBefore(draggedItem, this);
+    }
+}
+
+// ============================================================
+// 🚀 ACTIVATE FORM
+// ============================================================
+async function activateForm() {
+    if (!auth) {
+        showToast("⚠️ Firebase chưa khởi tạo!", "error");
+        return;
+    }
+    
+    const user = auth.currentUser;
+    if (!user) {
+        showToast("⚠️ Bạn chưa đăng nhập!", "error");
+        return;
+    }
+
+    const title = document.getElementById('a-title').value.trim();
+    const description = document.getElementById('a-description').value.trim();
+    if (!title) {
+        showToast("📝 Vui lòng nhập tiêu đề form!", "info");
+        return;
+    }
+
+    const fieldElements = document.querySelectorAll('#admin-fields-list .form-builder-item');
+    if (fieldElements.length === 0) {
+        showToast("⚠️ Thêm ít nhất 1 câu hỏi!", "info");
+        return;
+    }
+
+    const fields = [];
+    fieldElements.forEach(el => {
+        const label = el.querySelector('.field-label')?.value.trim() || 'Câu hỏi';
+        const type = el.dataset.type || 'text';
+        const options = [];
+        el.querySelectorAll('.option-input').forEach(opt => {
+            const val = opt.value.trim();
+            if (val) options.push(val);
+        });
+        fields.push({ id: el.dataset.id, label, type, options, required: false });
+    });
+
+    showToast("⏳ Đang kích hoạt form...", "info");
+    const code = createSlug(title);
+
+    const formData = {
+        code, title, description, fields,
+        ts: Date.now(),
+        ownerId: user.uid,
+        responses: {}
+    };
+
+    try {
+        await rdb.ref('sform/forms/' + code).set(formData);
+        await rdb.ref('sform/users/' + user.uid + '/my_forms/' + code).set(true);
+        currentForm = formData;
+
+        const formUrl = window.location.origin + window.location.pathname + "?form=" + code;
+        lastQRUrl = `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data=${encodeURIComponent(formUrl)}`;
+
+        document.getElementById('qr-container').classList.remove('hidden');
+        document.getElementById('qr-code').innerHTML = `
+            <div class="bg-white p-4 rounded-[2rem] flex flex-col items-center">
+                <img src="${lastQRUrl}" class="w-48 h-48 rounded-xl shadow-inner">
+                <div class="mt-4 text-center">
+                    <h4 class="text-black text-xl font-black italic uppercase tracking-tighter">THAM GIA FORM</h4>
+                    <p class="text-slate-400 text-[7px] font-bold uppercase tracking-[3px] mt-1.5">S-FORM PRO</p>
+                </div>
+            </div>`;
+        document.getElementById('display-room-code').innerText = code;
+        document.getElementById('report-title').innerText = title;
+        document.getElementById('report-subtitle').innerText = description || 'Form đã được kích hoạt';
+
+        toggleAdminFormLock(true);
+        listenResponses(code);
+
+        const btn = document.getElementById('btn-session-action');
+        btn.innerText = "Tạo form mới";
+        btn.onclick = resetForm;
+        btn.style.background = "linear-gradient(135deg, #10b981, #3b82f6)";
+
+        showToast("✅ Form đã được kích hoạt thành công!", "success");
+    } catch (e) {
+        console.error('❌ Lỗi kích hoạt form:', e);
+        if (e.message.includes('PERMISSION_DENIED')) {
+            showToast("❌ Lỗi quyền truy cập! Vui lòng kiểm tra Firebase Rules.", "error");
+        } else {
+            showToast("❌ Lỗi: " + e.message, "error");
+        }
+    }
+}
+
+function toggleAdminFormLock(isLocked) {
+    const titleInput = document.getElementById('a-title');
+    const descInput = document.getElementById('a-description');
+    if (titleInput) titleInput.disabled = isLocked;
+    if (descInput) descInput.disabled = isLocked;
+    document.querySelectorAll('.form-builder-item input, .form-builder-item textarea').forEach(el => {
+        el.disabled = isLocked;
+    });
+    document.querySelectorAll('#admin-fields-list .form-builder-item button').forEach(btn => {
+        btn.style.display = isLocked ? "none" : "block";
+    });
+}
+
+function resetForm() {
+    document.getElementById('a-title').value = "";
+    document.getElementById('a-description').value = "";
+    document.getElementById('admin-fields-list').innerHTML = "";
+    document.getElementById('qr-container').classList.add('hidden');
+    document.getElementById('report-title').innerText = "Phản hồi";
+    document.getElementById('report-subtitle').innerText = "Chưa có form nào được kích hoạt";
+    toggleAdminFormLock(false);
+
+    const btn = document.getElementById('btn-session-action');
+    btn.innerText = "KÍCH HOẠT FORM";
+    btn.onclick = activateForm;
+    btn.style.background = "";
+    
+    currentForm = null;
+    document.getElementById('table-body').innerHTML = "";
+    updateStats(0);
+    showToast("🔄 Đã reset form!", "info");
+}
+
+function createSlug(str) {
+    str = str.toLowerCase().trim();
+    str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
+    str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
+    str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
+    str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
+    str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
+    str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
+    str = str.replace(/đ/g, "d");
+    str = str.replace(/\s+/g, "-");
+    str = str.replace(/[^a-z0-9-]/g, "");
+    return str + "-" + Math.floor(1000 + Math.random() * 9000);
+}
+
+// ============================================================
+// 📊 LISTEN RESPONSES
+// ============================================================
+function listenResponses(code) {
+    const responsesPath = 'sform/forms/' + code + '/responses';
+    rdb.ref(responsesPath).off();
+    
+    rdb.ref(responsesPath).on('value', snap => {
+        const body = document.getElementById('table-body');
+        const head = document.getElementById('table-head');
+        
+        if (!snap.exists()) {
+            body.innerHTML = `<tr><td colspan="20" class="p-0 border-none bg-transparent" style="vertical-align:middle;height:400px;">
+                <div class="relative flex flex-col items-center justify-center w-full h-full">
+                    <div class="radar-container relative flex items-center justify-center">
+                        <div class="radar-circle"></div>
+                        <div class="radar-circle" style="inset:20%"></div>
+                        <div class="radar-circle" style="inset:40%"></div>
+                        <div class="radar-circle" style="inset:60%"></div>
+                        <div class="radar-pulse"></div>
+                        <div class="radar-beam"></div>
+                        <div class="absolute w-2.5 h-2.5 bg-emerald-500 rounded-full shadow-[0_0_20px_rgba(16,185,129,1)]"></div>
+                    </div>
+                    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 text-center pointer-events-none">
+                        <p class="text-[10px] font-black uppercase tracking-[8px] text-emerald-400/30 animate-pulse whitespace-nowrap">ĐANG CHỜ PHẢN HỒI...</p>
+                    </div>
+                </div>
+            </td></tr>`;
+            updateStats(0);
+            return;
+        }
+
+        const data = Object.entries(snap.val());
+        updateStats(data.length);
+
+        let headHTML = `<tr>
+            <th class="col-delete"></th>
+            <th class="col-stt text-slate-500 text-[10px] uppercase font-black tracking-widest">STT</th>
+            <th class="col-time text-center text-slate-500 text-[10px] uppercase font-black tracking-widest">Thời gian</th>`;
+        
+        if (currentForm?.fields) {
+            currentForm.fields.forEach(f => {
+                headHTML += `<th class="text-center text-slate-500 text-[10px] uppercase font-black tracking-widest">${f.label}</th>`;
+            });
+        } else {
+            const first = data[0]?.[1];
+            if (first?.answers) {
+                Object.keys(first.answers).forEach(key => {
+                    headHTML += `<th class="text-center text-slate-500 text-[10px] uppercase font-black tracking-widest">${key}</th>`;
+                });
+            }
+        }
+        headHTML += `</tr>`;
+        head.innerHTML = headHTML;
+
+        body.innerHTML = data.map(([id, resp], index) => {
+            const deleteCell = `<td class="glass-left text-center">
+                <button onclick="deleteResponse('${id}')" 
+                        class="w-8 h-8 inline-flex items-center justify-center rounded-full bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500 hover:text-white transition-all shadow-lg">✕</button>
+            </td>`;
+            const sttCell = `<td class="glass-mid text-slate-400 font-extrabold text-sm text-center">${index + 1}</td>`;
+            const timeCell = `<td class="glass-mid text-center text-[11px] font-mono text-indigo-400 italic">${resp.time || '--'}</td>`;
+            
+            let valueCells = "";
+            if (resp.answers) {
+                const keys = Object.keys(resp.answers);
+                keys.forEach((key, idx) => {
+                    const isLast = idx === keys.length - 1;
+                    const cellClass = isLast ? "glass-right" : "glass-mid";
+                    const val = resp.answers[key] || '';
+                    valueCells += `<td class="${cellClass} text-sm font-bold text-white/90">${Array.isArray(val) ? val.join(', ') : val}</td>`;
+                });
+            }
+            return `<tr class="transition-all duration-300">${deleteCell}${sttCell}${timeCell}${valueCells}</tr>`;
+        }).join('');
+    });
+}
+
+function deleteResponse(id) {
+    if (!currentForm?.code) return showToast("Lỗi: Không xác định form!", "error");
+    showConfirm("Xác nhận xóa phản hồi này?", async () => {
+        try {
+            await rdb.ref(`sform/forms/${currentForm.code}/responses/${id}`).remove();
+            showToast("Đã xóa phản hồi!", "success");
+        } catch (e) {
+            showToast("Lỗi xóa!", "error");
+        }
+    });
+}
+
+function clearLogs() {
+    if (!currentForm?.code) return showToast("Chưa có form!", "error");
+    showConfirm(`Xóa sạch phản hồi của "${currentForm.title}"?`, async () => {
+        try {
+            await rdb.ref(`sform/forms/${currentForm.code}/responses`).remove();
+            showToast("Đã xóa sạch phản hồi!", "success");
+        } catch (e) {
+            showToast("Lỗi xóa!", "error");
+        }
+    });
+}
+
+function updateStats(count) {
+    document.getElementById('stat-total').innerText = count;
+    document.getElementById('stat-today').innerText = Math.floor(count * 0.3) || 0;
+    document.getElementById('stat-week').innerText = Math.floor(count * 0.7) || 0;
+    document.getElementById('stat-rate').innerText = count > 0 ? '100%' : '0%';
+}
+
+// ============================================================
+// 👤 USER VIEW - GIAO DIỆN NGƯỜI ĐIỀN FORM
+// ============================================================
+function checkForm(code) {
+    showUser();
+    const loaderText = document.getElementById('loader-text');
+    
+    // Hiển thị form key
+    document.getElementById('u-form-key-value').innerText = code;
+    
+    const networkTimeout = setTimeout(() => {
+        hideInitialLoader();
+        showToast("⚠️ Kết nối mạng quá yếu!", "error");
+    }, 15000);
+
+    rdb.ref('sform/forms/' + code).once('value', snap => {
+        clearTimeout(networkTimeout);
+        if (!snap.exists()) {
+            showToast("Form không tồn tại!", "error");
+            hideInitialLoader();
+            setTimeout(() => window.location.href = window.location.pathname, 2000);
+            return;
+        }
+        
+        userForm = snap.val();
+        setTimeout(() => {
+            if(loaderText) loaderText.innerHTML = `<span class="text-emerald-400 font-bold">ĐÃ KẾT NỐI...</span>`;
+        }, 500);
+
+        setTimeout(() => {
+            const step2 = document.getElementById('u-step-2');
+            const uTitle = document.getElementById('u-title');
+            const uForm = document.getElementById('u-form');
+
+            if(step2) step2.classList.remove('hidden');
+            if(uTitle) uTitle.innerText = userForm.title || 'Form';
+            
+            if(uForm && userForm.fields) {
+                uForm.innerHTML = userForm.fields.map(f => {
+                    let inputHTML = '';
+                    const isRequired = f.required || false;
+                    const reqAttr = isRequired ? 'required' : '';
+                    
+                    switch(f.type) {
+                        case 'text':
+                            inputHTML = `<input type="text" class="form-input w-full p-4 rounded-[25px] font-bold text-lg bg-white/5 border border-white/5 outline-none transition-all focus:border-emerald-500/50" placeholder="Nhập câu trả lời..." ${reqAttr}>`;
+                            break;
+                        case 'textarea':
+                            inputHTML = `<textarea rows="3" class="form-input w-full p-4 rounded-[25px] font-bold text-lg bg-white/5 border border-white/5 outline-none transition-all focus:border-emerald-500/50" placeholder="Nhập câu trả lời..." ${reqAttr}></textarea>`;
+                            break;
+                        case 'email':
+                            inputHTML = `<input type="email" class="form-input w-full p-4 rounded-[25px] font-bold text-lg bg-white/5 border border-white/5 outline-none transition-all focus:border-emerald-500/50" placeholder="example@email.com" ${reqAttr}>`;
+                            break;
+                        case 'radio':
+                            inputHTML = f.options.map(opt => `
+                                <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer">
+                                    <input type="radio" class="form-input" name="field_${f.id}" value="${opt}" ${reqAttr}>
+                                    <span class="text-white/80">${opt}</span>
+                                </label>
+                            `).join('');
+                            break;
+                        case 'checkbox':
+                            inputHTML = f.options.map(opt => `
+                                <label class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer">
+                                    <input type="checkbox" class="form-input" name="field_${f.id}" value="${opt}">
+                                    <span class="text-white/80">${opt}</span>
+                                </label>
+                            `).join('');
+                            break;
+                        case 'select':
+                            inputHTML = `
+                                <select class="form-input w-full p-4 rounded-[25px] font-bold text-lg bg-white/5 border border-white/5 outline-none transition-all focus:border-emerald-500/50" ${reqAttr}>
+                                    <option value="">-- Chọn --</option>
+                                    ${f.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                                </select>`;
+                            break;
+                        default:
+                            inputHTML = `<input type="text" class="form-input w-full p-4 rounded-[25px] font-bold text-lg bg-white/5 border border-white/5 outline-none transition-all" placeholder="Nhập câu trả lời..." ${reqAttr}>`;
+                    }
+                    
+                    return `<div class="space-y-2 mb-5 field-container">
+                        <div class="flex items-center gap-2 ml-4">
+                            <div class="dot-signal bg-emerald-500/50"></div>
+                            <label class="text-[11px] font-black text-emerald-400 uppercase tracking-[2px] transition-all">${f.label} ${isRequired ? '<span class="text-red-400">*</span>' : ''}</label>
+                        </div>
+                        ${inputHTML}
+                    </div>`;
+                }).join('');
+            }
+            
+            hideInitialLoader();
+        }, 2000);
+    }).catch(error => {
+        clearTimeout(networkTimeout);
+        hideInitialLoader();
+        showToast("Lỗi kết nối hệ thống!", "error");
+        console.error(error);
+    });
+}
+
+// ============================================================
+// 📤 SUBMIT FORM RESPONSE
+// ============================================================
+async function submitFormResponse(event) {
+    if (isProcessing) return;
+    if (isAttendanceSuccess) return;
+
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    
+    isProcessing = true;
+    const btn = document.querySelector('button[onclick^="submitFormResponse"]');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin mr-2"></i> ĐANG XỬ LÝ...';
+    }
+
+    const inputs = document.querySelectorAll('.form-input');
+    const answers = {};
+    let allValid = true;
+
+    inputs.forEach(input => {
+        if (input.hasAttribute('required') && !input.value.trim()) {
+            allValid = false;
+            input.style.borderColor = '#ef4444';
+        } else {
+            input.style.borderColor = '';
+        }
+    });
+
+    if (!allValid) {
+        showToast("Vui lòng điền đầy đủ các trường bắt buộc!", "error");
+        if (btn) { btn.disabled = false; btn.innerHTML = 'GỬI PHẢN HỒI'; }
+        isProcessing = false;
+        return;
+    }
+
+    inputs.forEach(input => {
+        const name = input.name || '';
+        if (input.type === 'radio' || input.type === 'checkbox') {
+            if (input.checked) {
+                if (!answers[name]) answers[name] = [];
+                answers[name].push(input.value);
+            }
+        } else if (input.tagName === 'SELECT') {
+            if (input.value) answers[name] = input.value;
+        } else {
+            if (input.value.trim()) answers[name] = input.value.trim();
+        }
+    });
+
+    document.querySelectorAll('.form-input:not([type="radio"]):not([type="checkbox"]):not(select)').forEach(input => {
+        if (input.value.trim() && !input.name) {
+            const container = input.closest('.field-container');
+            const labelEl = container?.querySelector('label');
+            if (labelEl) {
+                const key = labelEl.textContent.replace('*', '').trim();
+                answers[key] = input.value.trim();
+            }
+        }
+    });
+
+    if (Object.keys(answers).length === 0) {
+        showToast("Vui lòng nhập câu trả lời!", "info");
+        if (btn) { btn.disabled = false; btn.innerHTML = 'GỬI PHẢN HỒI'; }
+        isProcessing = false;
+        return;
+    }
+
+    try {
+        await rdb.ref('sform/forms/' + userForm.code + '/responses').push({
+            answers: answers,
+            time: new Date().toLocaleString('vi-VN'),
+            ts: Date.now()
+        });
+
+        isAttendanceSuccess = true;
+        const overlay = document.getElementById('success-overlay');
+        overlay.style.display = 'flex';
+        confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        document.body.style.overflow = 'hidden';
+        const step2 = document.getElementById('u-step-2');
+        if (step2) step2.style.display = 'none';
+        if (btn) btn.style.display = 'none';
+        showToast("✅ Gửi phản hồi thành công!", "success");
+        
+    } catch (e) {
+        showToast("Lỗi: " + e.message, "error");
+    } finally {
+        isProcessing = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = 'GỬI PHẢN HỒI'; }
+    }
+}
+
+// ============================================================
+// 📈 EXPORT EXCEL
+// ============================================================
+async function exportToExcel() {
+    if (!currentForm?.code) return showToast("Chưa có form!", "error");
+    
+    showToast("Đang tạo báo cáo...", "info");
+    try {
+        const snap = await rdb.ref('sform/forms/' + currentForm.code + '/responses').once('value');
+        if (!snap.exists()) return showToast("Không có dữ liệu!", "info");
+        
+        const responses = Object.values(snap.val());
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('PhanHoi');
+        
+        const headers = ['STT', 'Thời gian'];
+        const allKeys = new Set();
+        responses.forEach(r => {
+            if (r.answers) Object.keys(r.answers).forEach(k => allKeys.add(k));
+        });
+        headers.push(...allKeys);
+        
+        worksheet.addRow(headers);
+        worksheet.getRow(1).font = { bold: true };
+        
+        responses.forEach((r, idx) => {
+            const row = [idx + 1, r.time || '--'];
+            allKeys.forEach(key => {
+                const val = r.answers?.[key];
+                row.push(Array.isArray(val) ? val.join(', ') : (val || ''));
+            });
+            worksheet.addRow(row);
+        });
+        
+        const buffer = await workbook.xlsx.writeBuffer();
+        saveAs(new Blob([buffer]), `PhanHoi_${currentForm.title}.xlsx`);
+        showToast("Xuất file thành công!", "success");
+    } catch (e) {
+        showToast("Lỗi: " + e.message, "error");
+    }
+}
+
+// ============================================================
+// 📋 HISTORY
+// ============================================================
+async function showHistory() {
+    if (!auth) return showToast("⚠️ Firebase chưa khởi tạo!", "error");
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const listContainer = document.getElementById('history-list');
+    listContainer.innerHTML = '<p class="text-center text-slate-500 py-10 animate-pulse text-xs uppercase tracking-widest">Đang tải...</p>';
+    document.getElementById('history-modal').classList.remove('hidden');
+    document.getElementById('history-modal').classList.add('flex');
+
+    try {
+        const snap = await rdb.ref('sform/forms').orderByChild('ownerId').equalTo(user.uid).once('value');
+        if (!snap.exists()) {
+            listContainer.innerHTML = '<div class="text-center py-10"><p class="text-slate-500">Bạn chưa có form nào.</p></div>';
+            return;
+        }
+        const data = snap.val();
+        const forms = Object.values(data).sort((a, b) => b.ts - a.ts);
+        listContainer.innerHTML = forms.map(f => `
+            <div class="glass p-4 lg:p-5 rounded-2xl border border-white/5 hover:border-emerald-500/20 transition-all group mb-2">
+                <div class="flex flex-col gap-3">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <h4 class="font-black text-[13px] lg:text-sm text-white group-hover:text-emerald-400 transition-colors truncate flex-1">${f.title}</h4>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-white/5 text-slate-400 border border-white/5">${f.fields?.length || 0} câu hỏi</span>
+                            <span class="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                <i class="fa-solid fa-key mr-0.5"></i> ${f.code}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 text-slate-500 flex-wrap">
+                        <div class="flex items-center gap-1.5">
+                            <i class="fa-regular fa-clock text-[9px]"></i>
+                            <p class="text-[9px] font-bold uppercase">${new Date(f.ts).toLocaleString('vi-VN')}</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 lg:gap-2">
+                        <button onclick="restoreForm('${f.code}')" class="flex flex-col items-center justify-center gap-1 py-2.5 bg-emerald-500/10 text-emerald-500 rounded-xl border border-emerald-500/20 active:scale-95 transition-all">
+                            <i class="fa-solid fa-folder-open text-xs"></i>
+                            <span class="text-[8px] font-black uppercase">Mở</span>
+                        </button>
+                        <button onclick="exportSpecificForm('${f.code}')" class="flex flex-col items-center justify-center gap-1 py-2.5 bg-indigo-500/10 text-indigo-500 rounded-xl border border-indigo-500/20 active:scale-95 transition-all">
+                            <i class="fa-solid fa-file-excel text-xs"></i>
+                            <span class="text-[8px] font-black uppercase">Excel</span>
+                        </button>
+                        <button onclick="deleteForm('${f.code}')" class="flex flex-col items-center justify-center gap-1 py-2.5 bg-red-500/10 text-red-500 rounded-xl border border-red-500/20 active:scale-95 transition-all">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                            <span class="text-[8px] font-black uppercase">Xóa</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    } catch (e) {
+        showToast("Lỗi tải lịch sử!", "error");
+    }
+}
+
+function filterHistory() {
+    const query = document.getElementById('history-search').value.toLowerCase();
+    document.querySelectorAll('#history-list .glass')?.forEach(item => {
+        const title = item.querySelector('h4')?.innerText?.toLowerCase() || '';
+        item.style.display = title.includes(query) ? 'block' : 'none';
+    });
+}
+
+function closeHistory() {
+    document.getElementById('history-modal').classList.add('hidden');
+}
+
+async function restoreForm(code) {
+    showToast("Đang khôi phục form...", "info");
+    const snap = await rdb.ref('sform/forms/' + code).once('value');
+    if (snap.exists()) {
+        const data = snap.val();
+        currentForm = data;
+        document.getElementById('report-title').innerText = data.title;
+        document.getElementById('report-subtitle').innerText = data.description || 'Form đã được khôi phục';
+        
+        const list = document.getElementById('admin-fields-list');
+        list.innerHTML = '';
+        if (data.fields) {
+            data.fields.forEach(f => {
+                addField(f.type, f.label);
+                const items = list.querySelectorAll('.form-builder-item');
+                const lastItem = items[items.length - 1];
+                if (lastItem && f.options && (f.type === 'radio' || f.type === 'checkbox' || f.type === 'select')) {
+                    const container = lastItem.querySelector('.options-container');
+                    if (container) {
+                        container.innerHTML = '';
+                        f.options.forEach(opt => {
+                            const type = f.type === 'radio' ? 'radio' : f.type === 'checkbox' ? 'checkbox' : 'text';
+                            const div = document.createElement('div');
+                            div.className = "flex items-center gap-2";
+                            if (f.type === 'select') {
+                                div.innerHTML = `
+                                    <span class="text-slate-500 text-xs">▼</span>
+                                    <input type="text" class="option-input flex-1 p-1.5 rounded-lg text-[12px] bg-transparent border border-white/5 outline-none" value="${opt}" placeholder="Lựa chọn...">
+                                    <button onclick="this.parentElement.remove()" class="text-slate-600 hover:text-red-500 text-xs">✕</button>
+                                `;
+                            } else {
+                                div.innerHTML = `
+                                    <input type="${type}" disabled class="opacity-50">
+                                    <input type="text" class="option-input flex-1 p-1.5 rounded-lg text-[12px] bg-transparent border border-white/5 outline-none" value="${opt}" placeholder="Đáp án...">
+                                    <button onclick="this.parentElement.remove()" class="text-slate-600 hover:text-red-500 text-xs">✕</button>
+                                `;
+                            }
+                            container.appendChild(div);
+                        });
+                    }
+                }
+            });
+        }
+        
+        const formUrl = window.location.origin + window.location.pathname + "?form=" + code;
+        lastQRUrl = `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data=${encodeURIComponent(formUrl)}`;
+        document.getElementById('qr-container').classList.remove('hidden');
+        document.getElementById('qr-code').innerHTML = `
+            <div class="bg-white p-4 rounded-[2rem] flex flex-col items-center">
+                <img src="${lastQRUrl}" class="w-48 h-48 rounded-xl shadow-inner">
+                <div class="mt-4 text-center">
+                    <h4 class="text-black text-xl font-black italic uppercase tracking-tighter">THAM GIA FORM</h4>
+                    <p class="text-slate-400 text-[7px] font-bold uppercase tracking-[3px] mt-1.5">S-FORM PRO</p>
+                </div>
+            </div>`;
+        document.getElementById('display-room-code').innerText = code;
+        
+        toggleAdminFormLock(true);
+        listenResponses(code);
+        
+        const btn = document.getElementById('btn-session-action');
+        btn.innerText = "Tạo form mới";
+        btn.onclick = resetForm;
+        btn.style.background = "linear-gradient(135deg, #10b981, #3b82f6)";
+        
+        closeHistory();
+        showToast("Đã khôi phục form!", "success");
+    } else {
+        showToast("Không tìm thấy form!", "error");
+    }
+}
+
+async function deleteForm(code) {
+    if (!auth) return showToast("⚠️ Firebase chưa khởi tạo!", "error");
+    const user = auth.currentUser;
+    if (!user) return;
+    showConfirm(`Xóa form này?`, async () => {
+        try {
+            await rdb.ref('sform/forms/' + code).remove();
+            await rdb.ref(`sform/users/${user.uid}/my_forms/${code}`).remove();
+            showToast("Đã xóa form!", "success");
+            if (currentForm?.code === code) resetForm();
+            showHistory();
+        } catch (e) {
+            showToast("Lỗi xóa!", "error");
+        }
+    });
+}
+
+async function exportSpecificForm(code) {
+    showToast("Đang xuất...", "info");
+    try {
+        const formSnap = await rdb.ref('sform/forms/' + code).once('value');
+        if (!formSnap.exists()) return showToast("Không tìm thấy!", "error");
+        const form = formSnap.val();
+        const respSnap = await rdb.ref('sform/forms/' + code + '/responses').once('value');
+        const responses = respSnap.exists() ? Object.values(respSnap.val()) : [];
+        
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('PhanHoi');
+        const headers = ['STT', 'Thời gian'];
+        const allKeys = new Set();
+        responses.forEach(r => { if (r.answers) Object.keys(r.answers).forEach(k => allKeys.add(k)); });
+        headers.push(...allKeys);
+        worksheet.addRow(headers);
+        worksheet.getRow(1).font = { bold: true };
+        responses.forEach((r, idx) => {
+            const row = [idx + 1, r.time || '--'];
+            allKeys.forEach(key => {
+                const val = r.answers?.[key];
+                row.push(Array.isArray(val) ? val.join(', ') : (val || ''));
+            });
+            worksheet.addRow(row);
+        });
+        const buffer = await workbook.xlsx.writeBuffer();
+        saveAs(new Blob([buffer]), `PhanHoi_${form.title}.xlsx`);
+        showToast("Xuất thành công!", "success");
+    } catch (e) {
+        showToast("Lỗi: " + e.message, "error");
+    }
+}
+
+// ============================================================
+// 🔐 AUTH STATE
+// ============================================================
+function checkAuthState() {
+    if (!auth) {
+        hideInitialLoader();
+        showDefault();
+        return;
+    }
+    
+    auth.onAuthStateChanged(user => {
+        const params = new URLSearchParams(window.location.search);
+        
+        if (params.get('form')) {
+            // Có form code → hiển thị giao diện người điền
+            if (document.getElementById('nav-auth')) {
+                document.getElementById('nav-auth').innerHTML = "";
+            }
+            return;
+        }
+
+        hideInitialLoader();
+
+        if (user) {
+            localStorage.setItem('sform_last_active', Date.now());
+            showAdmin();
+            const displayName = user.email?.replace('@gmail.com', '') || user.email || 'User';
+            const nav = document.getElementById('nav-auth');
+            if (nav) {
+                nav.innerHTML = `
+                    <button onclick="handleLogout()" 
+                            class="text-[10px] font-black text-red-500 uppercase bg-red-500/5 border border-red-500/20 px-4 py-2 rounded-xl hover:bg-red-500 hover:text-white transition-all shadow-lg active:scale-90">
+                        <i class="fa-solid fa-power-off mr-1.5"></i> THOÁT (${displayName})
+                    </button>`;
+            }
+            const list = document.getElementById('admin-fields-list');
+            if (list && list.children.length === 0) {
+                addField('text', 'Họ và tên');
+                addField('email', 'Email');
+                addField('text', 'Số điện thoại');
+            }
+        } else {
+            showDefault();
+            if (document.getElementById('nav-auth')) {
+                document.getElementById('nav-auth').innerHTML = "";
+            }
+            localStorage.removeItem('sform_last_active');
+        }
+    });
+}
+
+function hideInitialLoader() {
+    const loader = document.getElementById('initial-loader');
+    if (loader) {
+        loader.style.opacity = '0';
+        loader.style.transition = 'opacity 0.5s ease';
+        setTimeout(() => loader.remove(), 500);
+    }
+}
+
+// ============================================================
+// 🚀 INIT
+// ============================================================
+window.onload = function() {
+    const params = new URLSearchParams(window.location.search);
+    const formCode = params.get('form');
+    
+    // Ẩn loading
+    const loader = document.getElementById('initial-loader');
+    if (loader) {
+        loader.style.opacity = '0';
+        loader.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => {
+            loader.style.display = 'none';
+        }, 400);
+    }
+    
+    // Kiểm tra có form code không
+    if (formCode) {
+        // Hiển thị giao diện người điền form với user-key
+        checkForm(formCode);
+        return;
+    }
+    
+    // Kiểm tra trạng thái đăng nhập
+    if (auth) {
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                showAdmin();
+                const displayName = user.email?.replace('@gmail.com', '') || user.email || 'User';
+                const nav = document.getElementById('nav-auth');
+                if (nav) {
+                    nav.innerHTML = `
+                        <button onclick="handleLogout()" 
+                                class="text-[10px] font-black text-red-500 uppercase bg-red-500/5 border border-red-500/20 px-4 py-2 rounded-xl hover:bg-red-500 hover:text-white transition-all shadow-lg active:scale-90">
+                            <i class="fa-solid fa-power-off mr-1.5"></i> THOÁT (${displayName})
+                        </button>`;
+                }
+                const list = document.getElementById('admin-fields-list');
+                if (list && list.children.length === 0) {
+                    addField('text', 'Họ và tên');
+                    addField('email', 'Email');
+                    addField('text', 'Số điện thoại');
+                }
+            } else {
+                showDefault();
+                const nav = document.getElementById('nav-auth');
+                if (nav) nav.innerHTML = "";
+            }
+        });
+    } else {
+        showDefault();
+    }
+};
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        const viewLogin = document.getElementById('view-login');
+        if (viewLogin && viewLogin.style.display === 'flex') {
+            handleAuth();
+            return;
+        }
+        const viewUser = document.getElementById('view-user');
+        if (viewUser && viewUser.classList.contains('active')) {
+            submitFormResponse();
+            return;
+        }
+    }
+    if (e.key === "Escape") { closeQRZoom(); closeConfirm(false); }
+});
+</script>
+
+</body>
+</html>
